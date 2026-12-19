@@ -1,7 +1,12 @@
 
 from fastapi import APIRouter, Depends, Query
 from datetime import date
-from app.schemas.sales import SalesResponse
+from app.schemas.sales import (
+    SalesResponse,
+    PaginatedSalesResponse,
+    FilteredSalesResponse,
+    DateRangeSalesResponse
+)
 from app.database import get_db
 
 router = APIRouter(
@@ -21,7 +26,7 @@ def get_all_sales(cursor=Depends(get_db)):
 
 
 # 2. Get paginated sales records
-@router.get("/paginated")
+@router.get("/paginated", response_model=PaginatedSalesResponse)
 def get_paginated_sales(
     skip: int = Query(0, ge=0),
     limit: int = Query(10, ge=1, le=100),
@@ -45,7 +50,7 @@ def get_paginated_sales(
 
 
 # 3. Filter sales by region and category
-@router.get("/filter")
+@router.get("/filter", response_model=FilteredSalesResponse)
 def filter_sales(
     region: str = None,
     category: str = None,
@@ -74,7 +79,7 @@ def filter_sales(
 
 
 # 4. Get sales within a date range
-@router.get("/date-range")
+@router.get("/date-range", response_model=DateRangeSalesResponse)
 def get_sales_by_date_range(
     start_date: date,
     end_date: date,
