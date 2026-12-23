@@ -1,7 +1,13 @@
 
-from fastapi import APIRouter, Depends
-
+from fastapi import APIRouter, Depends, Query
 from app.database import get_db
+from app.schemas.sales import (
+    SalesSummaryResponse,
+    CategoryAnalysisResponse,
+    TopProductResponse,
+    RegionAnalysisResponse,
+    ProductAnalysisResponse
+)
 
 router = APIRouter(
     prefix="/database/sales",
@@ -10,7 +16,7 @@ router = APIRouter(
 
 
 # 1. Overall sales summary
-@router.get("/summary")
+@router.get("/summary", response_model=SalesSummaryResponse)
 def get_sales_summary(cursor=Depends(get_db)):
 
     query = """
@@ -29,7 +35,7 @@ def get_sales_summary(cursor=Depends(get_db)):
 
 
 # 2. Sales analysis by category
-@router.get("/category-analysis")
+@router.get("/category-analysis", response_model=list[CategoryAnalysisResponse])
 def get_category_analysis(cursor=Depends(get_db)):
 
     query = """
@@ -48,7 +54,7 @@ def get_category_analysis(cursor=Depends(get_db)):
 
 
 # 3. Top-performing product
-@router.get("/top-product")
+@router.get("/top-product", response_model=TopProductResponse)
 def get_top_product(cursor=Depends(get_db)):
 
     query = """
@@ -66,9 +72,9 @@ def get_top_product(cursor=Depends(get_db)):
 
 
 # 4. Sales analysis by region
-@router.get("/region")
+@router.get("/region", response_model=RegionAnalysisResponse)
 def get_region_analysis(
-    region: str,
+    region: str = Query(..., min_length=2, max_length=50),
     cursor=Depends(get_db)
 ):
 
@@ -87,15 +93,20 @@ def get_region_analysis(
     result = cursor.fetchone()
 
     if not result:
-        return {"message": f"No sales found for region: {region}"}
+        from fastapi import HTTPException
+
+        raise HTTPException(
+           status_code=404,
+           detail=f"No sales found for region: {region}"
+    )
 
     return result
 
 
 # 5. Sales analysis by product
-@router.get("/product")
+@router.get("/product", response_model=ProductAnalysisResponse)
 def get_product_analysis(
-    product: str,
+    product: str = Query(..., min_length=2, max_length=100),
     cursor=Depends(get_db)
 ):
 
@@ -114,6 +125,11 @@ def get_product_analysis(
     result = cursor.fetchone()
 
     if not result:
-        return {"message": f"No sales found for product: {product}"}
+       from fastapi import HTTPException
+
+       raise HTTPException(
+          status_code=404,
+          detail=f"No sales found for product: {product}"
+    )
 
     return result

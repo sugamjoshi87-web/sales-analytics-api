@@ -35,3 +35,36 @@ class DateRangeSalesResponse(BaseModel):
     end_date: date
     total_records: int
     records: list[SalesResponse]
+
+# Overall sales summary
+class SalesSummaryResponse(BaseModel):
+    total_orders: int
+    total_units_sold: int
+    total_revenue: Decimal
+    average_order_value: Decimal
+
+# Category-wise sales analysis
+class CategoryAnalysisResponse(BaseModel):
+    category: str
+    total_revenue: Decimal
+    total_units_sold: int
+    total_orders: int
+
+# Top-performing product
+class TopProductResponse(BaseModel):
+    product: str
+    total_revenue: Decimal
+
+# Region-wise sales analysis
+class RegionAnalysisResponse(BaseModel):
+    region: str
+    total_orders: int
+    total_units_sold: int
+    total_revenue: Decimal
+
+# Product-wise sales analysis
+class ProductAnalysisResponse(BaseModel):
+    product: str
+    total_orders: int
+    total_units_sold: int
+    total_revenue: Decimal

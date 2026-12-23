@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from datetime import date
 from app.schemas.sales import (
     SalesResponse,
@@ -85,13 +85,19 @@ def get_sales_by_date_range(
     end_date: date,
     cursor=Depends(get_db)
 ):
-    if start_date > end_date:
-        from fastapi import HTTPException
+    from fastapi import HTTPException
 
+    if start_date > end_date:
+       raise HTTPException(
+         status_code=400,
+         detail="Start date cannot be greater than end date"
+    )
+
+    if (end_date - start_date).days > 365:
         raise HTTPException(
-            status_code=400,
-            detail="Start date cannot be greater than end date"
-        )
+          status_code=400,
+          detail="Date range cannot exceed 365 days"
+    )
 
     query = """
         SELECT *

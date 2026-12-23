@@ -1,0 +1,230 @@
+from fastapi.testclient import TestClient
+from app.main import app
+from app.database import get_db
+
+client = TestClient(app)
+
+
+# Test the home endpoint
+def test_home():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "message": "Welcome to Sales Analytics API!",
+        "status": "API is running successfully"
+    }
+
+
+# Test the health endpoint
+def test_health():
+    response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "status": "healthy"
+    }
+
+
+# Fake database cursor for testing
+class FakeCursor:
+
+    def execute(self, query, values=None):
+        self.query = query
+        self.query_values = values
+
+    def fetchall(self):
+
+      # Category analysis result
+      if "GROUP BY category" in self.query:
+        return [
+            {
+                "category": "Electronics",
+                "total_revenue": 100000,
+                "total_units_sold": 2,
+                "total_orders": 1
+            }
+        ]
+
+    # Normal sales records
+      return [
+        {
+            "order_id": 1,
+            "customer_name": "Test Customer",
+            "product": "Laptop",
+            "category": "Electronics",
+            "region": "Kathmandu",
+            "quantity": 2,
+            "unit_price": 50000,
+            "order_date": "2026-01-01"
+        }
+    ]
+
+    def fetchone(self):
+
+        # Top-performing product
+         if "GROUP BY product" in self.query and "WHERE product" not in self.query:
+            return {
+            "product": "Laptop",
+            "total_revenue": 100000
+        }
+
+        # Region analysis
+         if "WHERE region = %s" in self.query:
+
+             if self.query_values == ("Unknown Region",):
+                return None
+
+             return {
+            "region": "Kathmandu",
+            "total_orders": 1,
+            "total_units_sold": 2,
+            "total_revenue": 100000
+        }
+
+    # Product analysis
+         if "WHERE product = %s" in self.query:
+
+            if self.query_values == ("Unknown Product",):
+                return None
+
+            return {
+             "product": "Laptop",
+            "total_orders": 1,
+            "total_units_sold": 2,
+            "total_revenue": 100000
+        }
+
+    # Overall sales summary
+         return {
+        "total_orders": 1,
+        "total_units_sold": 2,
+        "total_revenue": 100000,
+        "average_order_value": 100000
+    }
+
+    def close(self):
+        pass
+
+
+# Mock database dependency
+def override_get_db():
+    yield FakeCursor()
+
+app.dependency_overrides[get_db] = override_get_db
+
+# Test getting all sales records
+def test_get_all_sales():
+
+    response = client.get("/database/sales/")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["product"] == "Laptop"
+    assert data[0]["region"] == "Kathmandu"
+    assert data[0]["quantity"] == 2
+
+# Test overall sales summary
+def test_sales_summary():
+
+    response = client.get("/database/sales/summary")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_orders"] == 1
+    assert data["total_units_sold"] == 2
+    assert float(data["total_revenue"]) == 100000
+    assert float(data["average_order_value"]) == 100000
+
+# Test category-wise sales analysis
+def test_category_analysis():
+
+    response = client.get("/database/sales/category-analysis")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert isinstance(data, list)
+    assert len(data) == 1
+    assert data[0]["category"] == "Electronics"
+    assert float(data[0]["total_revenue"]) == 100000
+    assert data[0]["total_units_sold"] == 2
+    assert data[0]["total_orders"] == 1
+
+# Test top-performing product
+def test_top_product():
+
+    response = client.get("/database/sales/top-product")
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["product"] == "Laptop"
+    assert float(data["total_revenue"]) == 100000
+
+# Test region-wise sales analysis
+def test_region_analysis():
+
+    response = client.get(
+        "/database/sales/region",
+        params={"region": "Kathmandu"}
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["region"] == "Kathmandu"
+    assert data["total_orders"] == 1
+    assert data["total_units_sold"] == 2
+    assert float(data["total_revenue"]) == 100000
+
+# Test product-wise sales analysis
+def test_product_analysis():
+
+    response = client.get(
+        "/database/sales/product",
+        params={"product": "Laptop"}
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["product"] == "Laptop"
+    assert data["total_orders"] == 1
+    assert data["total_units_sold"] == 2
+    assert float(data["total_revenue"]) == 100000
+
+# Test product not found
+def test_product_not_found():
+
+    response = client.get(
+        "/database/sales/product",
+        params={"product": "Unknown Product"}
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": "No sales found for product: Unknown Product"
+    }
+
+# Test region not found
+def test_region_not_found():
+
+    response = client.get(
+        "/database/sales/region",
+        params={"region": "Unknown Region"}
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": "No sales found for region: Unknown Region"
+    }
