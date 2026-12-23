@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 from app.main import app
 from app.database import get_db
+import app.database as database
+import mysql.connector
 
 client = TestClient(app)
 
@@ -228,3 +230,31 @@ def test_region_not_found():
     assert response.json() == {
         "detail": "No sales found for region: Unknown Region"
     }
+
+# Test database connection failure
+def test_database_unavailable(monkeypatch):
+
+    # Temporarily remove the mock database dependency
+    app.dependency_overrides.pop(get_db)
+
+    # Simulate a MySQL connection failure
+    def mock_connection_failure():
+        raise mysql.connector.Error("Database connection failed")
+
+    monkeypatch.setattr(
+        database,
+        "get_connection",
+        mock_connection_failure
+    )
+
+    try:
+        response = client.get("/database/sales/")
+
+        assert response.status_code == 503
+        assert response.json() == {
+            "detail": "Database service is currently unavailable"
+        }
+
+    finally:
+        # Restore the mock database dependency
+        app.dependency_overrides[get_db] = override_get_db
