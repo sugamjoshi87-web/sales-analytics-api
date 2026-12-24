@@ -158,12 +158,16 @@ def get_paginated_sales(
 )
 def filter_sales(
     region: str | None = Query(
-        None,
+        None, 
+        min_length=2,
+        max_length=50,
         description="Filter sales records by region.",
         examples=["Mahendranagar"]
     ),
     category: str | None = Query(
         None,
+        min_length=2, 
+        max_length=50,
         description="Filter sales records by product category.",
         examples=["Electronics"]
     ),
@@ -243,7 +247,6 @@ def get_sales_by_date_range(
     ),
     cursor=Depends(get_db)
 ):
-    from fastapi import HTTPException
 
     if start_date > end_date:
        raise HTTPException(
