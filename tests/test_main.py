@@ -258,3 +258,16 @@ def test_database_unavailable(monkeypatch):
     finally:
         # Restore the mock database dependency
         app.dependency_overrides[get_db] = override_get_db
+
+# Test missing database configuration
+def test_missing_database_configuration(monkeypatch):
+
+    monkeypatch.delenv("DB_HOST", raising=False)
+
+    try:
+        database.get_connection()
+
+        assert False, "Expected RuntimeError was not raised"
+
+    except RuntimeError as error:
+        assert str(error) == "Database configuration is incomplete"

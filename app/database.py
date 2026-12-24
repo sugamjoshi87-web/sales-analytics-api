@@ -4,11 +4,33 @@ from dotenv import load_dotenv
 import os
 from fastapi import HTTPException
 from typing import Generator
+from app.logger import logger
 
 load_dotenv()
 
 
 def get_connection():
+
+    required_variables = [
+        "DB_HOST",
+        "DB_USER",
+        "DB_PASSWORD",
+        "DB_NAME"
+    ]
+
+    missing_variables = [
+        variable
+        for variable in required_variables
+        if not os.getenv(variable)
+    ]
+
+    if missing_variables:
+        logger.error(
+            "Missing database configuration: %s",
+            ", ".join(missing_variables)
+        )
+        raise RuntimeError("Database configuration is incomplete")
+
     try:
         connection = mysql.connector.connect(
             host=os.getenv("DB_HOST"),
@@ -19,11 +41,9 @@ def get_connection():
 
         return connection
 
-    except mysql.connector.Error as error:
-        print(f"Database connection error: {error}")
+    except mysql.connector.Error:
+        logger.exception("Database connection failed")
         raise
-
-
 def get_db() -> Generator:
     connection = None
     cursor = None
@@ -42,7 +62,13 @@ def get_db() -> Generator:
 
     finally:
         if cursor is not None:
-            cursor.close()
+            try:
+                cursor.close()
+            except mysql.connector.Error:
+                logger.exception("Failed to close database cursor")
 
         if connection is not None:
-            connection.close()
+            try:
+                connection.close()
+            except mysql.connector.Error:
+                logger.exception("Failed to close database connection")
