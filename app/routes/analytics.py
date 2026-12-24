@@ -16,7 +16,30 @@ router = APIRouter(
 
 
 # 1. Overall sales summary
-@router.get("/summary", response_model=SalesSummaryResponse)
+@router.get(
+    "/summary",
+    response_model=SalesSummaryResponse,
+    summary="Get Overall Sales Summary",
+    description="Returns key sales metrics including total orders, units sold, total revenue, and average order value.",
+    responses={
+        200: {
+            "description": "Sales summary retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "total_orders": 15,
+                        "total_units_sold": 41,
+                        "total_revenue": 462500.00,
+                        "average_order_value": 30833.33
+                    }
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_sales_summary(cursor=Depends(get_db)):
 
     query = """
@@ -35,7 +58,38 @@ def get_sales_summary(cursor=Depends(get_db)):
 
 
 # 2. Sales analysis by category
-@router.get("/category-analysis", response_model=list[CategoryAnalysisResponse])
+@router.get(
+    "/category-analysis",
+    response_model=list[CategoryAnalysisResponse],
+    summary="Analyze Sales by Category",
+    description="Provides category-wise sales performance, including revenue, units sold, and total orders.",
+    responses={
+        200: {
+            "description": "Category-wise sales analysis retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": [
+                        {
+                            "category": "Electronics",
+                            "total_revenue": 337500.00,
+                            "total_units_sold": 28,
+                            "total_orders": 9
+                        },
+                        {
+                            "category": "Furniture",
+                            "total_revenue": 125000.00,
+                            "total_units_sold": 13,
+                            "total_orders": 6
+                        }
+                    ]
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_category_analysis(cursor=Depends(get_db)):
 
     query = """
@@ -54,7 +108,28 @@ def get_category_analysis(cursor=Depends(get_db)):
 
 
 # 3. Top-performing product
-@router.get("/top-product", response_model=TopProductResponse)
+@router.get(
+    "/top-product",
+    response_model=TopProductResponse,
+    summary="Get Top-Performing Product",
+    description="Identifies the product generating the highest total revenue.",
+    responses={
+        200: {
+            "description": "Top-performing product retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "product": "Laptop",
+                        "total_revenue": 160000.00
+                    }
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_top_product(cursor=Depends(get_db)):
 
     query = """
@@ -72,12 +147,43 @@ def get_top_product(cursor=Depends(get_db)):
 
 
 # 4. Sales analysis by region
-@router.get("/region", response_model=RegionAnalysisResponse)
+@router.get(
+    "/region",
+    response_model=RegionAnalysisResponse,
+    summary="Analyze Sales by Region",
+    description="Returns sales performance metrics for a specified region.",
+    responses={
+        200: {
+            "description": "Region sales analysis retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "region": "Mahendranagar",
+                        "total_orders": 5,
+                        "total_units_sold": 12,
+                        "total_revenue": 125000.00
+                    }
+                }
+            }
+        },
+        404: {
+            "description": "No sales found for the specified region."
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_region_analysis(
-    region: str = Query(..., min_length=2, max_length=50),
+    region: str = Query(
+        ...,
+        min_length=2,
+        max_length=50,
+        description="Name of the region for which sales performance should be analyzed.",
+        examples=["Mahendranagar"]
+    ),
     cursor=Depends(get_db)
 ):
-
     query = """
         SELECT
             region,
@@ -104,9 +210,41 @@ def get_region_analysis(
 
 
 # 5. Sales analysis by product
-@router.get("/product", response_model=ProductAnalysisResponse)
+@router.get(
+    "/product",
+    response_model=ProductAnalysisResponse,
+    summary="Analyze Sales by Product",
+    description="Returns sales performance metrics for a specified product.",
+    responses={
+        200: {
+            "description": "Product sales analysis retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "product": "Laptop",
+                        "total_orders": 3,
+                        "total_units_sold": 5,
+                        "total_revenue": 160000.00
+                    }
+                }
+            }
+        },
+        404: {
+            "description": "No sales found for the specified product."
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_product_analysis(
-    product: str = Query(..., min_length=2, max_length=100),
+    product: str = Query(
+        ...,
+        min_length=2,
+        max_length=100,
+        description="Name of the product for which sales performance should be analyzed.",
+        examples=["Laptop"]
+    ),
     cursor=Depends(get_db)
 ):
 

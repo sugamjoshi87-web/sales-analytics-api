@@ -16,7 +16,36 @@ router = APIRouter(
 
 
 # 1. Get all sales records
-@router.get("/", response_model=list[SalesResponse])
+@router.get(
+    "/",
+    response_model=list[SalesResponse],
+    summary="Get All Sales Records",
+    description="Retrieves all sales records from the database, ordered by order ID.",
+    responses={
+        200: {
+            "description": "Sales records retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": [
+                        {
+                            "order_id": 1,
+                            "customer_name": "John",
+                            "product": "Laptop",
+                            "category": "Electronics",
+                            "region": "Mahendranagar",
+                            "quantity": 2,
+                            "unit_price": 80000.00,
+                            "order_date": "2026-01-15"
+                        }
+                    ]
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_all_sales(cursor=Depends(get_db)):
     cursor.execute(
         "SELECT * FROM sales_analysis ORDER BY order_id"
@@ -26,10 +55,54 @@ def get_all_sales(cursor=Depends(get_db)):
 
 
 # 2. Get paginated sales records
-@router.get("/paginated", response_model=PaginatedSalesResponse)
+@router.get(
+    "/paginated",
+    response_model=PaginatedSalesResponse,
+    summary="Get Paginated Sales Records",
+    description="Retrieves sales records in pages using skip and limit parameters.",
+    responses={
+        200: {
+            "description": "Paginated sales records retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "skip": 0,
+                        "limit": 10,
+                        "records": [
+                            {
+                                "order_id": 1,
+                                "customer_name": "John",
+                                "product": "Laptop",
+                                "category": "Electronics",
+                                "region": "Mahendranagar",
+                                "quantity": 2,
+                                "unit_price": 80000.00,
+                                "order_date": "2026-01-15"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_paginated_sales(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(10, ge=1, le=100),
+    skip: int = Query(
+        0,
+        ge=0,
+        description="Number of records to skip before returning results.",
+        examples=[0]
+    ),
+    limit: int = Query(
+        10,
+        ge=1,
+        le=100,
+        description="Maximum number of records to return per page.",
+        examples=[10]
+    ),
     cursor=Depends(get_db)
 ):
     query = """
@@ -50,10 +123,50 @@ def get_paginated_sales(
 
 
 # 3. Filter sales by region and category
-@router.get("/filter", response_model=FilteredSalesResponse)
+@router.get(
+    "/filter",
+    response_model=FilteredSalesResponse,
+    summary="Filter Sales Records",
+    description="Filters sales records by region, category, or both.",
+    responses={
+        200: {
+            "description": "Filtered sales records retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "total_records": 2,
+                        "records": [
+                            {
+                                "order_id": 1,
+                                "customer_name": "John",
+                                "product": "Laptop",
+                                "category": "Electronics",
+                                "region": "Mahendranagar",
+                                "quantity": 2,
+                                "unit_price": 80000.00,
+                                "order_date": "2026-01-15"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def filter_sales(
-    region: str = None,
-    category: str = None,
+    region: str | None = Query(
+        None,
+        description="Filter sales records by region.",
+        examples=["Mahendranagar"]
+    ),
+    category: str | None = Query(
+        None,
+        description="Filter sales records by product category.",
+        examples=["Electronics"]
+    ),
     cursor=Depends(get_db)
 ):
     query = "SELECT * FROM sales_analysis WHERE 1=1"
@@ -79,10 +192,55 @@ def filter_sales(
 
 
 # 4. Get sales within a date range
-@router.get("/date-range", response_model=DateRangeSalesResponse)
+@router.get(
+    "/date-range",
+    response_model=DateRangeSalesResponse,
+    summary="Get Sales by Date Range",
+    description="Retrieves sales records between the specified start date and end date. The date range cannot exceed 365 days.",
+    responses={
+        200: {
+            "description": "Sales records retrieved successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "start_date": "2026-01-01",
+                        "end_date": "2026-06-30",
+                        "total_records": 2,
+                        "records": [
+                            {
+                                "order_id": 1,
+                                "customer_name": "John",
+                                "product": "Laptop",
+                                "category": "Electronics",
+                                "region": "Mahendranagar",
+                                "quantity": 2,
+                                "unit_price": 80000.00,
+                                "order_date": "2026-01-15"
+                            }
+                        ]
+                    }
+                }
+            }
+        },
+        400: {
+            "description": "Invalid date range."
+        },
+        503: {
+            "description": "Database service is unavailable."
+        }
+    }
+)
 def get_sales_by_date_range(
-    start_date: date,
-    end_date: date,
+    start_date: date = Query(
+        ...,
+        description="Start date for filtering sales records (YYYY-MM-DD).",
+        examples=["2026-01-01"]
+    ),
+    end_date: date = Query(
+        ...,
+        description="End date for filtering sales records (YYYY-MM-DD). Maximum range: 365 days.",
+        examples=["2026-06-30"]
+    ),
     cursor=Depends(get_db)
 ):
     from fastapi import HTTPException

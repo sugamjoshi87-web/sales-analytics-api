@@ -1,14 +1,67 @@
-
+import time
+from app.logger import logger
 from fastapi import FastAPI
 from app.routes import sales, analytics
 
 # Create FastAPI application
 app = FastAPI(
     title="Sales Analytics API",
-    description="An API for analyzing sales data",
-    version="1.0.0"
+    description="""
+    ## Sales Analytics API
+
+    A REST API built using FastAPI and MySQL.
+
+    ### Features
+
+    - Retrieve sales records.
+    - Filter and paginate sales data.
+    - Analyze sales by category.
+    - Analyze sales by region.
+    - Analyze sales by product.
+    - Generate overall sales summaries.
+    - Handle database errors safely.
+
+    ### Technology Stack
+
+    - Python
+    - FastAPI
+    - MySQL
+    - Pydantic
+    """,
+    version="1.0.0",
+    contact={
+        "name": "Sugam Joshi",
+        "url": "https://github.com/sugamjoshi87-web"
+    }
 )
 
+@app.middleware("http")
+async def log_requests(request, call_next):
+
+    start_time = time.perf_counter()
+
+    try:
+        response = await call_next(request)
+
+        process_time = time.perf_counter() - start_time
+
+        logger.info(
+            "%s %s - Status: %s - Time: %.4f seconds",
+            request.method,
+            request.url.path,
+            response.status_code,
+            process_time
+        )
+
+        return response
+
+    except Exception:
+        logger.exception(
+            "Request failed: %s %s",
+            request.method,
+            request.url.path
+        )
+        raise
 
 # Register routers
 app.include_router(sales.router)
@@ -16,20 +69,50 @@ app.include_router(analytics.router)
 
 
 # Home endpoint
-@app.get("/")
+@app.get(
+    "/",
+    summary="API Welcome",
+    description="Returns a welcome message and confirms that the Sales Analytics API is running.",
+    responses={
+        200: {
+            "description": "API welcome message returned successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "message": "Welcome to Sales Analytics API!",
+                        "status": "API is running successfully"
+                    }
+                }
+            }
+        }
+    }
+)
 def home():
     return {
         "message": "Welcome to Sales Analytics API!",
         "status": "API is running successfully"
     }
 
-
 # Health endpoint
-@app.get("/health")
-def health():
-    return {
-        "status": "healthy"
+@app.get(
+    "/health",
+    summary="Health Check",
+    description="Checks whether the Sales Analytics API is running properly.",
+    responses={
+        200: {
+            "description": "API health status returned successfully.",
+            "content": {
+                "application/json": {
+                    "example": {
+                        "status": "healthy"
+                    }
+                }
+            }
+        }
     }
+)
+def health():
+    return {"status": "healthy"}
 
 
 # Sample sales data (temporary)
