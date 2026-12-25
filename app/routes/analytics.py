@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, HTTPException
 from app.database import get_db
 from app.schemas.sales import (
     SalesSummaryResponse,
@@ -199,7 +199,6 @@ def get_region_analysis(
     result = cursor.fetchone()
 
     if not result:
-        from fastapi import HTTPException
 
         raise HTTPException(
            status_code=404,

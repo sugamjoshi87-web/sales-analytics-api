@@ -317,3 +317,21 @@ def test_invalid_date_range_record_count():
             total_records=-1,
             records=[]
         )
+
+# Test missing database configuration through API
+def test_missing_database_configuration_api(monkeypatch):
+
+    app.dependency_overrides.pop(get_db)
+
+    monkeypatch.delenv("DB_HOST", raising=False)
+
+    try:
+        response = client.get("/database/sales/")
+
+        assert response.status_code == 503
+        assert response.json() == {
+            "detail": "Database service is currently unavailable"
+        }
+
+    finally:
+        app.dependency_overrides[get_db] = override_get_db

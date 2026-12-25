@@ -54,7 +54,9 @@ def get_db() -> Generator:
 
         yield cursor
 
-    except mysql.connector.Error:
+    except (mysql.connector.Error, RuntimeError):
+        logger.exception("Database service unavailable")
+
         raise HTTPException(
             status_code=503,
             detail="Database service is currently unavailable"
