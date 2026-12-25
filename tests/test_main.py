@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 from app.main import app
+from app.config import Settings
 from app.database import get_db
 import app.database as database
 import mysql.connector
@@ -270,14 +271,40 @@ def test_database_unavailable(monkeypatch):
 def test_missing_database_configuration(monkeypatch):
 
     monkeypatch.delenv("DB_HOST", raising=False)
+    monkeypatch.delenv("DB_USER", raising=False)
+    monkeypatch.delenv("DB_PASSWORD", raising=False)
+    monkeypatch.delenv("DB_NAME", raising=False)
 
-    try:
-        database.get_connection()
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
-        assert False, "Expected RuntimeError was not raised"
 
-    except RuntimeError as error:
-        assert str(error) == "Database configuration is incomplete"
+# Test database connection uses centralized settings
+def test_database_connection_uses_settings(monkeypatch):
+
+    expected_connection = object()
+    captured_config = {}
+
+    def mock_connect(**kwargs):
+        captured_config.update(kwargs)
+        return expected_connection
+
+    monkeypatch.setattr(
+        database.mysql.connector,
+        "connect",
+        mock_connect
+    )
+
+    connection = database.get_connection()
+
+    assert connection is expected_connection
+
+    assert captured_config == {
+        "host": database.settings.DB_HOST,
+        "user": database.settings.DB_USER,
+        "password": database.settings.DB_PASSWORD,
+        "database": database.settings.DB_NAME
+    }
 
 # Test pagination schema validation
 def test_invalid_pagination():
@@ -317,21 +344,3 @@ def test_invalid_date_range_record_count():
             total_records=-1,
             records=[]
         )
-
-# Test missing database configuration through API
-def test_missing_database_configuration_api(monkeypatch):
-
-    app.dependency_overrides.pop(get_db)
-
-    monkeypatch.delenv("DB_HOST", raising=False)
-
-    try:
-        response = client.get("/database/sales/")
-
-        assert response.status_code == 503
-        assert response.json() == {
-            "detail": "Database service is currently unavailable"
-        }
-
-    finally:
-        app.dependency_overrides[get_db] = override_get_db

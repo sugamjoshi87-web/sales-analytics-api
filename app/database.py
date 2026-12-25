@@ -1,42 +1,19 @@
-
 import mysql.connector
-from dotenv import load_dotenv
-import os
 from fastapi import HTTPException
 from typing import Generator
-from app.logger import logger
 
-load_dotenv()
+from app.config import settings
+from app.logger import logger
 
 
 def get_connection():
 
-    required_variables = [
-        "DB_HOST",
-        "DB_USER",
-        "DB_PASSWORD",
-        "DB_NAME"
-    ]
-
-    missing_variables = [
-        variable
-        for variable in required_variables
-        if not os.getenv(variable)
-    ]
-
-    if missing_variables:
-        logger.error(
-            "Missing database configuration: %s",
-            ", ".join(missing_variables)
-        )
-        raise RuntimeError("Database configuration is incomplete")
-
     try:
         connection = mysql.connector.connect(
-            host=os.getenv("DB_HOST"),
-            user=os.getenv("DB_USER"),
-            password=os.getenv("DB_PASSWORD"),
-            database=os.getenv("DB_NAME")
+            host=settings.DB_HOST,
+            user=settings.DB_USER,
+            password=settings.DB_PASSWORD,
+            database=settings.DB_NAME
         )
 
         return connection
@@ -44,6 +21,8 @@ def get_connection():
     except mysql.connector.Error:
         logger.exception("Database connection failed")
         raise
+
+
 def get_db() -> Generator:
     connection = None
     cursor = None
