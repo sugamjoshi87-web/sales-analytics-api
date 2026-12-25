@@ -3,6 +3,13 @@ from app.main import app
 from app.database import get_db
 import app.database as database
 import mysql.connector
+import pytest
+from pydantic import ValidationError
+from app.schemas.sales import (
+    PaginatedSalesResponse,
+    FilteredSalesResponse,
+    DateRangeSalesResponse
+)
 
 client = TestClient(app)
 
@@ -271,3 +278,42 @@ def test_missing_database_configuration(monkeypatch):
 
     except RuntimeError as error:
         assert str(error) == "Database configuration is incomplete"
+
+# Test pagination schema validation
+def test_invalid_pagination():
+
+    with pytest.raises(ValidationError):
+        PaginatedSalesResponse(
+            skip=-1,
+            limit=10,
+            records=[]
+        )
+
+    with pytest.raises(ValidationError):
+        PaginatedSalesResponse(
+            skip=0,
+            limit=101,
+            records=[]
+        )
+
+
+# Test filtered sales record count validation
+def test_invalid_filtered_record_count():
+
+    with pytest.raises(ValidationError):
+        FilteredSalesResponse(
+            total_records=-1,
+            records=[]
+        )
+
+
+# Test date-range sales record count validation
+def test_invalid_date_range_record_count():
+
+    with pytest.raises(ValidationError):
+        DateRangeSalesResponse(
+            start_date="2026-01-01",
+            end_date="2026-06-30",
+            total_records=-1,
+            records=[]
+        )
