@@ -440,3 +440,32 @@ def test_health_without_api_key():
     response = unauthenticated_client.get("/health")
 
     assert response.status_code == 200
+
+# Test CORS allows the configured frontend origin
+def test_cors_allows_configured_origin():
+    response = unauthenticated_client.options(
+        "/database/sales/summary",
+        headers={
+            "Origin": "http://localhost:3000",
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-api-key"
+        }
+    )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == (
+        "http://localhost:3000"
+    )
+
+
+# Test CORS rejects an unapproved frontend origin
+def test_cors_rejects_unapproved_origin():
+    response = unauthenticated_client.options(
+        "/database/sales/summary",
+        headers={
+            "Origin": "https://unapproved-example.com",
+            "Access-Control-Request-Method": "GET"
+        }
+    )
+
+    assert response.status_code == 400

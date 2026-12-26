@@ -12,6 +12,9 @@ class Settings(BaseSettings):
     # Authentication configuration
     API_KEY: str
 
+    # CORS configuration
+    ALLOWED_ORIGINS: str = "http://localhost:3000"
+
     # Database configuration
     DB_HOST: str
     DB_USER: str

@@ -3,6 +3,7 @@ from app.logger import logger
 from fastapi import FastAPI
 from app.routes import sales, analytics
 from app.config import settings
+from fastapi.middleware.cors import CORSMiddleware
 
 # Create FastAPI application
 app = FastAPI(
@@ -35,6 +36,17 @@ app = FastAPI(
         "name": "Sugam Joshi",
         "url": "https://github.com/sugamjoshi87-web"
     }
+)
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in settings.ALLOWED_ORIGINS.split(",")
+    ],
+    allow_credentials=True,
+    allow_methods=["GET"],
+    allow_headers=["X-API-Key", "Content-Type"],
 )
 
 @app.middleware("http")
