@@ -1,3 +1,4 @@
+import time
 from fastapi.testclient import TestClient
 from fastapi import FastAPI
 from app.main import global_exception_handler
@@ -18,6 +19,9 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
+import asyncio
+from unittest.mock import Mock
+from starlette.responses import Response
 
 # Client with a valid API key for existing endpoint tests
 client = TestClient(
@@ -539,3 +543,57 @@ def test_rate_limiting():
     # Third request should be blocked
     response3 = test_client.get("/limited")
     assert response3.status_code == 429
+
+# Test slow request warning
+def test_slow_request_warning(monkeypatch):
+
+    import app.main as main
+
+    # Simulate a request taking 1.5 seconds
+    timestamps = iter([0.0, 1.5])
+
+    monkeypatch.setattr(
+        main.time,
+        "perf_counter",
+        lambda: next(timestamps)
+    )
+
+    # Mock the logger warning method
+    warning_mock = Mock()
+
+    monkeypatch.setattr(
+        main.logger,
+        "warning",
+        warning_mock
+    )
+
+    # Create a mock HTTP request
+    request = Request({
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "GET",
+        "scheme": "http",
+        "path": "/test",
+        "raw_path": b"/test",
+        "query_string": b"",
+        "headers": [],
+        "client": ("testclient", 123),
+        "server": ("testserver", 80)
+    })
+
+    # Simulate a successful response
+    async def call_next(request):
+        return Response("OK", status_code=200)
+
+    response = asyncio.run(
+        main.log_requests(request, call_next)
+    )
+
+    assert response.status_code == 200
+
+    warning_mock.assert_called_once()
+
+    assert "Slow request detected" in (
+        warning_mock.call_args.args[0]
+    )

@@ -105,7 +105,14 @@ async def log_requests(request, call_next):
             response.status_code,
             process_time
         )
-
+        if process_time > 1.0:
+            logger.warning(
+            "Slow request detected: %s %s - Time: %.4f seconds",
+            request.method,
+            request.url.path,
+            process_time
+        )
+      
         return response
 
     except Exception:
