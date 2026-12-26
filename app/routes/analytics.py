@@ -1,5 +1,6 @@
 
-from fastapi import APIRouter, Depends, Query, HTTPException, Security
+from fastapi import APIRouter, Depends, Query, HTTPException, Security, Request
+from app.limiter import limiter
 from app.auth import verify_api_key
 from app.database import get_db
 from app.schemas.sales import (
@@ -42,7 +43,8 @@ router = APIRouter(
         }
     }
 )
-def get_sales_summary(cursor=Depends(get_db)):
+@limiter.limit("100 per minute")
+def get_sales_summary(request: Request, cursor=Depends(get_db)):
 
     query = """
         SELECT
@@ -92,7 +94,8 @@ def get_sales_summary(cursor=Depends(get_db)):
         }
     }
 )
-def get_category_analysis(cursor=Depends(get_db)):
+@limiter.limit("100 per minute")
+def get_category_analysis(request: Request, cursor=Depends(get_db)):
 
     query = """
         SELECT
@@ -132,7 +135,8 @@ def get_category_analysis(cursor=Depends(get_db)):
         }
     }
 )
-def get_top_product(cursor=Depends(get_db)):
+@limiter.limit("100 per minute")
+def get_top_product(request: Request, cursor=Depends(get_db)):
 
     query = """
         SELECT
@@ -176,7 +180,8 @@ def get_top_product(cursor=Depends(get_db)):
         }
     }
 )
-def get_region_analysis(
+@limiter.limit("100 per minute")
+def get_region_analysis(request: Request,
     region: str = Query(
         ...,
         min_length=2,
@@ -238,7 +243,9 @@ def get_region_analysis(
         }
     }
 )
+@limiter.limit("100 per minute")
 def get_product_analysis(
+    request: Request,
     product: str = Query(
         ...,
         min_length=2,

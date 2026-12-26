@@ -1,5 +1,6 @@
 from app.auth import verify_api_key
-from fastapi import APIRouter, Depends, Query, HTTPException, Security
+from app.limiter import limiter
+from fastapi import APIRouter, Depends, Query, HTTPException, Security, Request
 from datetime import date
 from app.schemas.sales import (
     SalesResponse,
@@ -47,13 +48,13 @@ router = APIRouter(
         }
     }
 )
-def get_all_sales(cursor=Depends(get_db)):
+@limiter.limit("100 per minute")
+def get_all_sales(request: Request, cursor=Depends(get_db)):
     cursor.execute(
         "SELECT * FROM sales_analysis ORDER BY order_id"
     )
 
     return cursor.fetchall()
-
 
 # 2. Get paginated sales records
 @router.get(
@@ -90,7 +91,9 @@ def get_all_sales(cursor=Depends(get_db)):
         }
     }
 )
+@limiter.limit("100 per minute")
 def get_paginated_sales(
+    request: Request,
     skip: int = Query(
         0,
         ge=0,
@@ -121,7 +124,6 @@ def get_paginated_sales(
         "limit": limit,
         "records": records
     }
-
 
 # 3. Filter sales by region and category
 @router.get(
@@ -157,7 +159,9 @@ def get_paginated_sales(
         }
     }
 )
+@limiter.limit("100 per minute")
 def filter_sales(
+    request: Request,
     region: str | None = Query(
         None, 
         min_length=2,
@@ -194,7 +198,6 @@ def filter_sales(
         "total_records": len(records),
         "records": records
     }
-
 
 # 4. Get sales within a date range
 @router.get(
@@ -235,7 +238,9 @@ def filter_sales(
         }
     }
 )
+@limiter.limit("100 per minute")
 def get_sales_by_date_range(
+    request: Request,
     start_date: date = Query(
         ...,
         description="Start date for filtering sales records (YYYY-MM-DD).",

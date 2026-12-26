@@ -1,3 +1,6 @@
+from app.limiter import limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi import _rate_limit_exceeded_handler
 import time
 from app.logger import logger
 from fastapi import FastAPI
@@ -6,6 +9,7 @@ from app.config import settings
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from slowapi.middleware import SlowAPIMiddleware
 
 # Create FastAPI application
 app = FastAPI(
@@ -39,6 +43,18 @@ app = FastAPI(
         "url": "https://github.com/sugamjoshi87-web"
     }
 )
+
+# Register rate limiter
+app.state.limiter = limiter
+
+# Register rate limit exception handler
+app.add_exception_handler(
+    RateLimitExceeded,
+    _rate_limit_exceeded_handler
+)
+
+# Activate rate limiting middleware
+app.add_middleware(SlowAPIMiddleware)
 
 # Global exception handler
 @app.exception_handler(Exception)

@@ -13,6 +13,11 @@ from app.schemas.sales import (
     FilteredSalesResponse,
     DateRangeSalesResponse
 )
+from fastapi import Request
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
+from slowapi.util import get_remote_address
 
 # Client with a valid API key for existing endpoint tests
 client = TestClient(
@@ -498,3 +503,39 @@ def test_global_exception_handler():
     }
 
     assert "Sensitive internal error" not in response.text
+
+def test_rate_limiting():
+
+    test_limiter = Limiter(
+        key_func=get_remote_address,
+        application_limits=["2 per minute"]
+    )
+
+    test_app = FastAPI()
+
+    test_app.state.limiter = test_limiter
+
+    test_app.add_exception_handler(
+        RateLimitExceeded,
+        _rate_limit_exceeded_handler
+    )
+
+    test_app.add_middleware(SlowAPIMiddleware)
+
+    @test_app.get("/limited")
+    def limited_endpoint(request: Request):
+        return {"message": "Request successful"}
+
+    test_client = TestClient(test_app)
+
+    # First request
+    response1 = test_client.get("/limited")
+    assert response1.status_code == 200
+
+    # Second request
+    response2 = test_client.get("/limited")
+    assert response2.status_code == 200
+
+    # Third request should be blocked
+    response3 = test_client.get("/limited")
+    assert response3.status_code == 429
