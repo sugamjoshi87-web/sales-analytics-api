@@ -6,10 +6,13 @@ from app.logger import logger
 from fastapi import FastAPI
 from app.routes import sales, analytics
 from app.config import settings
+from app.database import get_connection
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
 from fastapi.responses import JSONResponse
 from slowapi.middleware import SlowAPIMiddleware
+from fastapi import HTTPException
+
 
 # Create FastAPI application
 app = FastAPI(
@@ -172,5 +175,35 @@ def home():
     }
 )
 def health():
-    return {"status": "healthy"}
+
+    connection = None
+
+    try:
+        connection = get_connection()
+
+        connection.ping(
+            reconnect=False,
+            attempts=1,
+            delay=0
+        )
+
+        return {
+            "status": "healthy",
+            "database": "connected"
+        }
+
+    except Exception:
+        logger.exception("Health check failed: database unavailable")
+
+        raise HTTPException(
+            status_code=503,
+            detail="Service temporarily unavailable"
+        )
+
+    finally:
+        if connection is not None:
+            try:
+                connection.close()
+            except Exception:
+                logger.exception("Failed to close health check connection")
 

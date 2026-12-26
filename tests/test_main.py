@@ -44,15 +44,16 @@ def test_home():
     }
 
 
-# Test the health endpoint
+# Test health endpoint
 def test_health():
     response = client.get("/health")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "status": "healthy"
-    }
 
+    assert response.json() == {
+        "status": "healthy",
+        "database": "connected"
+    }
 
 # Fake database cursor for testing
 class FakeCursor:
