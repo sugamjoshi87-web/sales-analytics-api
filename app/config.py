@@ -1,4 +1,5 @@
 from typing import Literal
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,6 +21,14 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    # Prevent debug mode in production
+    @model_validator(mode="after")
+    def validate_production_settings(self):
+        if self.APP_ENV == "production" and self.DEBUG:
+            raise ValueError("DEBUG must be False in production")
+
+        return self
 
 
 # Create settings object

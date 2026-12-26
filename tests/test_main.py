@@ -344,3 +344,48 @@ def test_invalid_date_range_record_count():
             total_records=-1,
             records=[]
         )
+
+# Test production rejects debug mode
+def test_production_rejects_debug_mode():
+
+    with pytest.raises(ValidationError):
+        Settings(
+            APP_ENV="production",
+            DEBUG=True,
+            DB_HOST="localhost",
+            DB_USER="test",
+            DB_PASSWORD="test",
+            DB_NAME="test"
+        )
+
+
+# Test production accepts debug disabled
+def test_production_accepts_debug_disabled():
+
+    settings = Settings(
+        APP_ENV="production",
+        DEBUG=False,
+        DB_HOST="localhost",
+        DB_USER="test",
+        DB_PASSWORD="test",
+        DB_NAME="test"
+    )
+
+    assert settings.APP_ENV == "production"
+    assert settings.DEBUG is False
+
+
+# Test development configuration
+def test_development_configuration():
+
+    settings = Settings(
+        APP_ENV="development",
+        DEBUG=True,
+        DB_HOST="localhost",
+        DB_USER="test",
+        DB_PASSWORD="test",
+        DB_NAME="test"
+    )
+
+    assert settings.APP_ENV == "development"
+    assert settings.DEBUG is True
