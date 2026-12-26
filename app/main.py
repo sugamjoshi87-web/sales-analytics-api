@@ -4,6 +4,8 @@ from fastapi import FastAPI
 from app.routes import sales, analytics
 from app.config import settings
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Request
+from fastapi.responses import JSONResponse
 
 # Create FastAPI application
 app = FastAPI(
@@ -37,6 +39,27 @@ app = FastAPI(
         "url": "https://github.com/sugamjoshi87-web"
     }
 )
+
+# Global exception handler
+@app.exception_handler(Exception)
+async def global_exception_handler(
+    request: Request,
+    exc: Exception
+):
+    logger.error(
+        "Unhandled exception at %s %s",
+        request.method,
+        request.url.path,
+        exc_info=(type(exc), exc, exc.__traceback__)
+    )
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "An unexpected server error occurred"
+        }
+    )
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,

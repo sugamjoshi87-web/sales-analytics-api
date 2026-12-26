@@ -1,4 +1,6 @@
 from fastapi.testclient import TestClient
+from fastapi import FastAPI
+from app.main import global_exception_handler
 from app.main import app
 from app.config import Settings, settings
 from app.database import get_db
@@ -469,3 +471,30 @@ def test_cors_rejects_unapproved_origin():
     )
 
     assert response.status_code == 400
+
+def test_global_exception_handler():
+
+    test_app = FastAPI()
+    test_app.add_exception_handler(
+        Exception,
+        global_exception_handler
+    )
+
+    @test_app.get("/trigger-error")
+    def trigger_error():
+        raise RuntimeError("Sensitive internal error")
+
+    test_client = TestClient(
+        test_app,
+        raise_server_exceptions=False
+    )
+
+    response = test_client.get("/trigger-error")
+
+    assert response.status_code == 500
+
+    assert response.json() == {
+        "detail": "An unexpected server error occurred"
+    }
+
+    assert "Sensitive internal error" not in response.text
