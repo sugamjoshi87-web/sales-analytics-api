@@ -1,5 +1,5 @@
-
-from fastapi import APIRouter, Depends, Query, HTTPException
+from app.auth import verify_api_key
+from fastapi import APIRouter, Depends, Query, HTTPException, Security
 from datetime import date
 from app.schemas.sales import (
     SalesResponse,
@@ -11,7 +11,8 @@ from app.database import get_db
 
 router = APIRouter(
     prefix="/database/sales",
-    tags=["Sales"]
+    tags=["Sales"],
+    dependencies=[Security(verify_api_key)]
 )
 
 

@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 from app.main import app
-from app.config import Settings
+from app.config import Settings, settings
 from app.database import get_db
 import app.database as database
 import mysql.connector
@@ -12,7 +12,14 @@ from app.schemas.sales import (
     DateRangeSalesResponse
 )
 
-client = TestClient(app)
+# Client with a valid API key for existing endpoint tests
+client = TestClient(
+    app,
+    headers={"X-API-Key": settings.API_KEY}
+)
+
+# Client without an API key for authentication tests
+unauthenticated_client = TestClient(app)
 
 
 # Test the home endpoint
@@ -389,3 +396,47 @@ def test_development_configuration():
 
     assert settings.APP_ENV == "development"
     assert settings.DEBUG is True
+
+# Test valid API key
+def test_valid_api_key():
+    response = client.get("/database/sales/summary")
+
+    assert response.status_code == 200
+
+
+# Test missing API key
+def test_missing_api_key():
+    response = unauthenticated_client.get(
+        "/database/sales/summary"
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or missing API key"
+
+
+# Test invalid API key
+def test_invalid_api_key():
+    invalid_client = TestClient(
+        app,
+        headers={"X-API-Key": "wrong-api-key"}
+    )
+
+    response = invalid_client.get(
+        "/database/sales/summary"
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid or missing API key"
+
+# Test home endpoint is publicly accessible
+def test_home_without_api_key():
+    response = unauthenticated_client.get("/")
+
+    assert response.status_code == 200
+
+
+# Test health endpoint is publicly accessible
+def test_health_without_api_key():
+    response = unauthenticated_client.get("/health")
+
+    assert response.status_code == 200

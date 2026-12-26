@@ -9,6 +9,9 @@ class Settings(BaseSettings):
     APP_ENV: Literal["development", "testing", "production"] = "development"
     DEBUG: bool = False
 
+    # Authentication configuration
+    API_KEY: str
+
     # Database configuration
     DB_HOST: str
     DB_USER: str
