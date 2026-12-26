@@ -2,6 +2,7 @@ import time
 from app.logger import logger
 from fastapi import FastAPI
 from app.routes import sales, analytics
+from app.config import settings
 
 # Create FastAPI application
 app = FastAPI(
@@ -29,6 +30,7 @@ app = FastAPI(
     - Pydantic
     """,
     version="1.0.0",
+    debug=settings.DEBUG,
     contact={
         "name": "Sugam Joshi",
         "url": "https://github.com/sugamjoshi87-web"
