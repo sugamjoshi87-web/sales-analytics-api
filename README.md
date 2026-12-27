@@ -37,14 +37,17 @@ This project provides endpoints for sales records, pagination, filtering, date-r
 
 ## Project Structure
 
-```text
 sales-analytics-api/
 │
 ├── app/
 │   ├── routes/
-│   │   ├── sales.py
+│   │   ├── __init__.py
 │   │   ├── analytics.py
-│   │   └── __init__.py
+│   │   └── sales.py
+│   │
+│   ├── schemas/
+│   │   ├── __init__.py
+│   │   └── sales.py
 │   │
 │   ├── auth.py
 │   ├── config.py
@@ -54,14 +57,13 @@ sales-analytics-api/
 │   └── main.py
 │
 ├── tests/
+│   └── test_main.py
 │
 ├── logs/
-│
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
-```
 
 ## Getting Started
 
@@ -297,7 +299,7 @@ Execute the automated test suite:
 python -m pytest -v
 ```
 
-The project currently has **29 passing automated tests**.
+The project currently has **36 passing automated tests**.
 
 ## Future Improvements
 

@@ -5,3 +5,16 @@ __pycache__/
 # Application logs
 logs/
 *.log
+
+# Python testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE and editor files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
