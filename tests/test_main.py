@@ -1,6 +1,6 @@
 import time
 from fastapi.testclient import TestClient
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.main import global_exception_handler
 from app.main import app
 from app.config import Settings, settings
@@ -285,6 +285,80 @@ def test_database_unavailable(monkeypatch):
     finally:
         # Restore the mock database dependency
         app.dependency_overrides[get_db] = override_get_db
+# Test connection cleanup when cursor creation fails
+def test_cursor_creation_failure(monkeypatch):
+
+    class FakeConnection:
+
+        closed = False
+
+        def cursor(self, dictionary=False):
+            raise mysql.connector.Error("Cursor creation failed")
+
+        def close(self):
+            self.closed = True
+
+    fake_connection = FakeConnection()
+
+    monkeypatch.setattr(
+        database,
+        "get_connection",
+        lambda: fake_connection
+    )
+
+    dependency = database.get_db()
+
+    with pytest.raises(HTTPException) as exc_info:
+        next(dependency)
+
+    assert exc_info.value.status_code == 503
+    assert fake_connection.closed is True
+
+# Test connection cleanup when a database query fails
+def test_query_failure_cleanup(monkeypatch):
+
+    class FakeCursor:
+
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    class FakeConnection:
+
+        closed = False
+
+        def cursor(self, dictionary=False):
+            return fake_cursor
+
+        def close(self):
+            self.closed = True
+
+    fake_cursor = FakeCursor()
+    fake_connection = FakeConnection()
+
+    monkeypatch.setattr(
+        database,
+        "get_connection",
+        lambda: fake_connection
+    )
+
+    dependency = database.get_db()
+
+    # Start the database dependency
+    cursor = next(dependency)
+
+    assert cursor is fake_cursor
+
+    # Simulate a MySQL query failure
+    with pytest.raises(HTTPException) as exc_info:
+        dependency.throw(
+            mysql.connector.Error("Query execution failed")
+        )
+
+    assert exc_info.value.status_code == 503
+    assert fake_cursor.closed is True
+    assert fake_connection.closed is True
 
 # Test missing database configuration
 def test_missing_database_configuration(monkeypatch):
