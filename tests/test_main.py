@@ -322,7 +322,8 @@ def test_database_connection_uses_settings(monkeypatch):
         "host": database.settings.DB_HOST,
         "user": database.settings.DB_USER,
         "password": database.settings.DB_PASSWORD,
-        "database": database.settings.DB_NAME
+        "database": database.settings.DB_NAME,
+        "connection_timeout": 5
     }
 
 # Test pagination schema validation

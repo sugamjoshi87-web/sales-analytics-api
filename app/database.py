@@ -13,7 +13,8 @@ def get_connection():
             host=settings.DB_HOST,
             user=settings.DB_USER,
             password=settings.DB_PASSWORD,
-            database=settings.DB_NAME
+            database=settings.DB_NAME,
+            connection_timeout=5
         )
 
         return connection

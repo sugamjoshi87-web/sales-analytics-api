@@ -160,14 +160,15 @@ def home():
 @app.get(
     "/health",
     summary="Health Check",
-    description="Checks whether the Sales Analytics API is running properly.",
+    description="Checks whether the Sales Analytics API  and its database connection are available.",
     responses={
         200: {
             "description": "API health status returned successfully.",
             "content": {
                 "application/json": {
                     "example": {
-                        "status": "healthy"
+                        "status": "healthy",
+                        "database": "connected"
                     }
                 }
             }
