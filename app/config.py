@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import model_validator
+from pydantic import model_validator, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
 
     # Authentication configuration
-    API_KEY: str
+    API_KEY: str = Field(min_length=32)
 
     # CORS configuration
     ALLOWED_ORIGINS: str = "http://localhost:3000"

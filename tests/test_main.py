@@ -478,6 +478,32 @@ def test_database_connection_uses_settings(monkeypatch):
         "connection_timeout": 5
     }
 
+# Test API key shorter than 32 characters is rejected
+def test_short_api_key_rejected():
+
+    with pytest.raises(ValidationError):
+        Settings(
+            API_KEY="short-key",
+            DB_HOST="localhost",
+            DB_USER="test",
+            DB_PASSWORD="test",
+            DB_NAME="test"
+        )
+
+
+# Test valid API key length is accepted
+def test_valid_api_key_length():
+
+    test_settings = Settings(
+        API_KEY="a" * 32,
+        DB_HOST="localhost",
+        DB_USER="test",
+        DB_PASSWORD="test",
+        DB_NAME="test"
+    )
+
+    assert len(test_settings.API_KEY) == 32
+
 # Test pagination schema validation
 def test_invalid_pagination():
 
@@ -751,3 +777,28 @@ def test_slow_request_warning(monkeypatch):
     assert "Slow request detected" in (
         warning_mock.call_args.args[0]
     )
+
+# Test multiple allowed CORS origins
+def test_multiple_cors_origins():
+
+    test_settings = Settings(
+        API_KEY="a" * 32,
+        ALLOWED_ORIGINS=(
+            "http://localhost:3000,"
+            "https://example.com"
+        ),
+        DB_HOST="localhost",
+        DB_USER="test",
+        DB_PASSWORD="test",
+        DB_NAME="test"
+    )
+
+    origins = [
+        origin.strip()
+        for origin in test_settings.ALLOWED_ORIGINS.split(",")
+    ]
+
+    assert origins == [
+        "http://localhost:3000",
+        "https://example.com"
+    ]
