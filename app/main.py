@@ -92,39 +92,34 @@ app.add_middleware(
 )
 
 @app.middleware("http")
-async def log_requests(request, call_next):
+async def log_requests(
+    request: Request,
+    call_next
+):
 
     start_time = time.perf_counter()
 
-    try:
-        response = await call_next(request)
+    response = await call_next(request)
 
-        process_time = time.perf_counter() - start_time
+    process_time = time.perf_counter() - start_time
 
-        logger.info(
-            "%s %s - Status: %s - Time: %.4f seconds",
-            request.method,
-            request.url.path,
-            response.status_code,
-            process_time
-        )
-        if process_time > 1.0:
-            logger.warning(
+    logger.info(
+        "%s %s - Status: %s - Time: %.4f seconds",
+        request.method,
+        request.url.path,
+        response.status_code,
+        process_time
+    )
+
+    if process_time > 1.0:
+        logger.warning(
             "Slow request detected: %s %s - Time: %.4f seconds",
             request.method,
             request.url.path,
             process_time
         )
-      
-        return response
 
-    except Exception:
-        logger.exception(
-            "Request failed: %s %s",
-            request.method,
-            request.url.path
-        )
-        raise
+    return response
 
 # Register routers
 app.include_router(sales.router)
@@ -172,7 +167,8 @@ def home():
                     }
                 }
             }
-        }
+        },
+        503: { "description": "Database service is unavailable." }
     }
 )
 def health():
