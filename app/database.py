@@ -6,7 +6,7 @@ from app.config import settings
 from app.logger import logger
 
 
-def get_connection():
+def get_connection() -> mysql.connector.MySQLConnection:
 
     try:
         connection = mysql.connector.connect(
@@ -24,7 +24,7 @@ def get_connection():
         raise
 
 
-def get_db() -> Generator:
+def get_db() -> Generator[mysql.connector.cursor.MySQLCursorDict, None, None]:
     connection = None
     cursor = None
 
