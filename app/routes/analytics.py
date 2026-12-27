@@ -49,10 +49,12 @@ def get_sales_summary(request: Request, cursor=Depends(get_db)):
     query = """
         SELECT
             COUNT(order_id) AS total_orders,
-            SUM(quantity) AS total_units_sold,
-            SUM(quantity * unit_price) AS total_revenue,
-            ROUND(
-                SUM(quantity * unit_price) / COUNT(order_id), 2
+            COALESCE(SUM(quantity), 0) AS total_units_sold,
+            COALESCE(SUM(quantity * unit_price), 0) AS total_revenue,
+            COALESCE(
+                ROUND(
+                    SUM(quantity * unit_price) / COUNT(order_id), 2
+                ), 0
             ) AS average_order_value
         FROM sales_analysis
     """
@@ -100,8 +102,8 @@ def get_category_analysis(request: Request, cursor=Depends(get_db)):
     query = """
         SELECT
             category,
-            SUM(quantity * unit_price) AS total_revenue,
-            SUM(quantity) AS total_units_sold,
+            COALESCE(SUM(quantity * unit_price), 0) AS total_revenue,
+            COALESCE(SUM(quantity), 0) AS total_units_sold,
             COUNT(order_id) AS total_orders
         FROM sales_analysis
         GROUP BY category
@@ -132,9 +134,13 @@ def get_category_analysis(request: Request, cursor=Depends(get_db)):
         },
         503: {
             "description": "Database service is unavailable."
+        },
+        404: {
+            "description": "No sales records available."
         }
     }
 )
+
 @limiter.limit("100 per minute")
 def get_top_product(request: Request, cursor=Depends(get_db)):
 
@@ -149,7 +155,16 @@ def get_top_product(request: Request, cursor=Depends(get_db)):
     """
 
     cursor.execute(query)
-    return cursor.fetchone()
+    result = cursor.fetchone()
+
+    if not result:
+        raise HTTPException(
+            status_code=404,
+            detail="No sales records available"
+        )
+
+    return result
+
 
 
 # 4. Sales analysis by region
@@ -195,8 +210,8 @@ def get_region_analysis(request: Request,
         SELECT
             region,
             COUNT(order_id) AS total_orders,
-            SUM(quantity) AS total_units_sold,
-            SUM(quantity * unit_price) AS total_revenue
+            COALESCE(SUM(quantity), 0) AS total_units_sold,
+            COALESCE(SUM(quantity * unit_price), 0)  AS total_revenue
         FROM sales_analysis
         WHERE region = %s
         GROUP BY region
@@ -260,8 +275,8 @@ def get_product_analysis(
         SELECT
             product,
             COUNT(order_id) AS total_orders,
-            SUM(quantity) AS total_units_sold,
-            SUM(quantity * unit_price) AS total_revenue
+            COALESCE(SUM(quantity), 0) AS total_units_sold,
+            COALESCE(SUM(quantity * unit_price), 0)  AS total_revenue
         FROM sales_analysis
         WHERE product = %s
         GROUP BY product
@@ -271,7 +286,6 @@ def get_product_analysis(
     result = cursor.fetchone()
 
     if not result:
-       from fastapi import HTTPException
 
        raise HTTPException(
           status_code=404,
