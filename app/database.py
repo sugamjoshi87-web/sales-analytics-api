@@ -25,8 +25,8 @@ def get_connection() -> mysql.connector.MySQLConnection:
 
 
 def get_db() -> Generator[mysql.connector.cursor.MySQLCursorDict, None, None]:
-    connection = None
-    cursor = None
+    connection: mysql.connector.MySQLConnection | None = None
+    cursor: mysql.connector.cursor.MySQLCursorDict | None = None
 
     try:
         connection = get_connection()
