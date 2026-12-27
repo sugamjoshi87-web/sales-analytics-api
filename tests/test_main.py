@@ -285,6 +285,7 @@ def test_database_unavailable(monkeypatch):
     finally:
         # Restore the mock database dependency
         app.dependency_overrides[get_db] = override_get_db
+
 # Test connection cleanup when cursor creation fails
 def test_cursor_creation_failure(monkeypatch):
 
@@ -359,6 +360,83 @@ def test_query_failure_cleanup(monkeypatch):
     assert exc_info.value.status_code == 503
     assert fake_cursor.closed is True
     assert fake_connection.closed is True
+
+
+# Test connection cleanup when cursor closing fails
+def test_cursor_close_failure_still_closes_connection(monkeypatch):
+
+    class FakeCursor:
+
+        def close(self):
+            raise mysql.connector.Error("Cursor close failed")
+
+    class FakeConnection:
+
+        closed = False
+
+        def cursor(self, dictionary=False):
+            return fake_cursor
+
+        def close(self):
+            self.closed = True
+
+    fake_cursor = FakeCursor()
+    fake_connection = FakeConnection()
+
+    monkeypatch.setattr(
+        database,
+        "get_connection",
+        lambda: fake_connection
+    )
+
+    dependency = database.get_db()
+
+    # Start the database dependency
+    next(dependency)
+
+    # Trigger cleanup
+    dependency.close()
+
+    # Verify connection cleanup still happens
+    assert fake_connection.closed is True
+
+
+# Test database connection closing failure
+def test_connection_close_failure(monkeypatch):
+
+    class FakeCursor:
+
+        closed = False
+
+        def close(self):
+            self.closed = True
+
+    class FakeConnection:
+
+        def cursor(self, dictionary=False):
+            return fake_cursor
+
+        def close(self):
+            raise mysql.connector.Error("Connection close failed")
+
+    fake_cursor = FakeCursor()
+    fake_connection = FakeConnection()
+
+    monkeypatch.setattr(
+        database,
+        "get_connection",
+        lambda: fake_connection
+    )
+
+    dependency = database.get_db()
+
+    next(dependency)
+
+    # Cleanup should not propagate the closing error
+    dependency.close()
+
+    assert fake_cursor.closed is True
+
 
 # Test missing database configuration
 def test_missing_database_configuration(monkeypatch):
