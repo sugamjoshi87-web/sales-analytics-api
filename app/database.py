@@ -1,3 +1,4 @@
+
 import mysql.connector
 from fastapi import HTTPException
 from typing import Generator
@@ -10,13 +11,17 @@ def get_connection() -> mysql.connector.MySQLConnection:
 
     try:
         connection = mysql.connector.connect(
-            host=settings.DB_HOST,
+             host=settings.DB_HOST,
+            port=settings.DB_PORT,
             user=settings.DB_USER,
             password=settings.DB_PASSWORD,
             database=settings.DB_NAME,
-            connection_timeout=5
-        )
-
+            connection_timeout=15,
+            ssl_disabled=False,
+            ssl_verify_cert=settings.DB_SSL_VERIFY,
+            ssl_verify_identity=settings.DB_SSL_VERIFY,
+            ssl_ca=settings.DB_SSL_CA
+)
         return connection
 
     except mysql.connector.Error:

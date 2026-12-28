@@ -450,6 +450,7 @@ def test_missing_database_configuration(monkeypatch):
         Settings(_env_file=None)
 
 
+
 # Test database connection uses centralized settings
 def test_database_connection_uses_settings(monkeypatch):
 
@@ -472,11 +473,17 @@ def test_database_connection_uses_settings(monkeypatch):
 
     assert captured_config == {
         "host": database.settings.DB_HOST,
+        "port": database.settings.DB_PORT,
         "user": database.settings.DB_USER,
         "password": database.settings.DB_PASSWORD,
         "database": database.settings.DB_NAME,
-        "connection_timeout": 5
+        "connection_timeout": 15,
+        "ssl_disabled": False,
+        "ssl_verify_cert": database.settings.DB_SSL_VERIFY,
+        "ssl_verify_identity": database.settings.DB_SSL_VERIFY,
+        "ssl_ca": database.settings.DB_SSL_CA
     }
+
 
 # Test API key shorter than 32 characters is rejected
 def test_short_api_key_rejected():
