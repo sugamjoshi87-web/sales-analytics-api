@@ -1,4 +1,4 @@
-
+import certifi
 import mysql.connector
 from fastapi import HTTPException
 from typing import Generator
@@ -20,7 +20,7 @@ def get_connection() -> mysql.connector.MySQLConnection:
             ssl_disabled=False,
             ssl_verify_cert=settings.DB_SSL_VERIFY,
             ssl_verify_identity=settings.DB_SSL_VERIFY,
-            ssl_ca=settings.DB_SSL_CA
+            ssl_ca=settings.DB_SSL_CA or certifi.where()
 )
         return connection
 

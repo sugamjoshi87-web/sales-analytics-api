@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     DB_PASSWORD: str
     DB_NAME: str
     DB_SSL_VERIFY: bool = True
-    DB_SSL_CA: str
+    DB_SSL_CA: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
