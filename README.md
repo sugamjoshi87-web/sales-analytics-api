@@ -79,6 +79,24 @@ sales-analytics-api/
 ├── requirements.txt
 └── README.md
 ```
+## System Architecture
+
+The following diagram illustrates how the API, authentication,
+application routes, and TiDB Cloud database interact.
+
+```mermaid
+flowchart TD
+    A["Client / API User"] --> B["Render Cloud Hosting"]
+    B --> C["FastAPI Application"]
+    C --> D{"API Key Authentication"}
+    D -->|Valid key| E["Sales & Analytics Routes"]
+    D -->|Invalid key| F["401 Unauthorized"]
+    E --> G["Database Connection"]
+    G --> H[("TiDB Cloud Database")]
+    C --> I["Health Check"]
+    I --> H
+    C --> J["Logging & Error Handling"]
+```
 
 ## Getting Started
 
