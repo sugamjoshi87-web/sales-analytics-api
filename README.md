@@ -1,21 +1,25 @@
-# Sales Analytics API
+# Sales Analytics API & Dashboard
 
-A RESTful API built with **FastAPI**, **Python**, and **TiDB Cloud (MySQL)** to retrieve, filter, and analyze sales data.
+A full-stack sales analytics application built with **Python, FastAPI, HTML, CSS, JavaScript, and TiDB Cloud (MySQL)**.
 
-This project demonstrates backend development, database integration, API authentication, rate limiting, logging, automated testing, and cloud deployment.
+The project provides REST API endpoints for retrieving, filtering, and analyzing sales data, along with a web-based dashboard for visualizing business performance.
+
+This project demonstrates backend development, database integration, API authentication, rate limiting, frontend development, automated testing, and cloud deployment.
 
 ## Live Deployment
 
+- **Live Dashboard:** https://sales-analytics-api-h5uk.onrender.com/dashboard/
 - **Live API:** https://sales-analytics-api-h5uk.onrender.com
 - **Swagger Documentation:** https://sales-analytics-api-h5uk.onrender.com/docs
 - **Health Check:** https://sales-analytics-api-h5uk.onrender.com/health
 
-The API is deployed on Render and connected to a TiDB Cloud database.
+The application is deployed on Render and connected to a TiDB Cloud database.
 
 *Note: The free Render instance may sleep after inactivity, so the first request can take some time to respond.*
 
 ## Features
 
+### Sales API
 - Retrieve sales records.
 - Paginate sales data.
 - Filter records by region and product category.
@@ -23,16 +27,25 @@ The API is deployed on Render and connected to a TiDB Cloud database.
 - Generate overall sales summaries.
 - Analyze sales by category, region, and product.
 - Identify the top-performing product.
-- API key authentication.
+
+### Web Dashboard
+- Display total revenue, orders, and units sold.
+- Show average order value.
+- Visualize revenue by category.
+- Display the top-performing product.
+- Fetch live analytics from the FastAPI backend.
+
+### Security & Backend
+- API key authentication for protected endpoints.
+- Public, read-only aggregate dashboard endpoints.
 - Request rate limiting.
 - Configurable CORS.
 - Environment-based configuration.
 - Rotating application logs.
 - Global exception handling.
 - Database connectivity health checks.
+- SSL-verified database connection.
 - Automated testing with Pytest.
-- Cloud deployment with Render.
-- TiDB Cloud database integration.
 
 ## Technology Stack
 
@@ -40,6 +53,9 @@ The API is deployed on Render and connected to a TiDB Cloud database.
 |---|---|
 | Python | Programming language |
 | FastAPI | REST API framework |
+| HTML5 | Dashboard structure |
+| CSS3 | Dashboard styling |
+| JavaScript | Frontend API integration |
 | TiDB Cloud | Cloud database (MySQL-compatible) |
 | MySQL Connector/Python | Database connectivity |
 | Pydantic | Data validation |
@@ -48,6 +64,7 @@ The API is deployed on Render and connected to a TiDB Cloud database.
 | Uvicorn | ASGI server |
 | Pytest | Automated testing |
 | Render | Cloud deployment |
+| Git & GitHub | Version control |
 
 ## Project Structure
 
@@ -58,6 +75,7 @@ sales-analytics-api/
 │   ├── routes/
 │   │   ├── __init__.py
 │   │   ├── analytics.py
+│   │   ├── dashboard.py
 │   │   └── sales.py
 │   │
 │   ├── schemas/
@@ -71,6 +89,11 @@ sales-analytics-api/
 │   ├── logger.py
 │   └── main.py
 │
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── script.js
+│
 ├── tests/
 │   └── test_main.py
 │
@@ -79,23 +102,25 @@ sales-analytics-api/
 ├── requirements.txt
 └── README.md
 ```
+
 ## System Architecture
 
-The following diagram illustrates how the API, authentication,
-application routes, and TiDB Cloud database interact.
+The application uses a FastAPI backend to serve the dashboard, process API requests, and communicate with the TiDB Cloud database.
 
 ```mermaid
 flowchart TD
-    A["Client / API User"] --> B["Render Cloud Hosting"]
+    A["User / Browser"] --> B["Render Hosting"]
     B --> C["FastAPI Application"]
-    C --> D{"API Key Authentication"}
-    D -->|Valid key| E["Sales & Analytics Routes"]
-    D -->|Invalid key| F["401 Unauthorized"]
-    E --> G["Database Connection"]
-    G --> H[("TiDB Cloud Database")]
-    C --> I["Health Check"]
-    I --> H
-    C --> J["Logging & Error Handling"]
+    C --> D["HTML / CSS / JavaScript Dashboard"]
+    D --> E["Public Dashboard API"]
+    E --> F["TiDB Cloud Database"]
+    A --> G["Protected Sales API"]
+    G --> H{"API Key Authentication"}
+    H -->|Valid| I["Sales & Analytics Routes"]
+    H -->|Invalid| J["401 Unauthorized"]
+    I --> F
+    C --> K["Health Check"]
+    K --> F
 ```
 
 ## Getting Started
@@ -168,23 +193,40 @@ Make sure your database is accessible and that the connection settings are corre
 python -m uvicorn app.main:app --reload
 ```
 
-The local API will be available at:
+The local application will be available at:
 
-`http://127.0.0.1:8000`
+- API: http://127.0.0.1:8000
+- Dashboard: http://127.0.0.1:8000/dashboard/
+- Swagger UI: http://127.0.0.1:8000/docs
+
+## Dashboard
+
+The web dashboard is built using HTML, CSS, and JavaScript and is served directly by FastAPI.
+
+It fetches aggregate analytics from the public dashboard endpoints and displays the results without exposing the protected sales API key in frontend code.
+
+Dashboard metrics include:
+
+- Total revenue
+- Total orders
+- Total units sold
+- Average order value
+- Revenue by category
+- Top-performing product
 
 ## API Documentation
 
 FastAPI automatically generates interactive API documentation.
 
 **Local documentation:**
-- Swagger UI: `http://127.0.0.1:8000/docs`
-- ReDoc: `http://127.0.0.1:8000/redoc`
+- Swagger UI: http://127.0.0.1:8000/docs
+- ReDoc: http://127.0.0.1:8000/redoc
 
 **Production documentation:**
 
 https://sales-analytics-api-h5uk.onrender.com/docs
 
-Use Swagger UI to explore endpoints, provide your API key, and test requests.
+Use Swagger UI to explore endpoints, provide your API key where required, and test requests.
 
 ## API Endpoints
 
@@ -192,10 +234,15 @@ Use Swagger UI to explore endpoints, provide your API key, and test requests.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | `/` | API welcome message |
+| GET | `/` | API welcome page |
 | GET | `/health` | API and database health check |
+| GET | `/api/dashboard/summary` | Public dashboard sales summary |
+| GET | `/api/dashboard/category-analysis` | Public category analysis |
+| GET | `/api/dashboard/top-product` | Public top-performing product |
 
-### Sales Endpoints
+The dashboard endpoints provide aggregate, read-only analytics and do not require an API key.
+
+### Protected Sales Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -204,7 +251,7 @@ Use Swagger UI to explore endpoints, provide your API key, and test requests.
 | GET | `/database/sales/filter` | Filter records by region or category |
 | GET | `/database/sales/date-range` | Retrieve sales within a date range |
 
-### Analytics Endpoints
+### Protected Analytics Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -214,7 +261,7 @@ Use Swagger UI to explore endpoints, provide your API key, and test requests.
 | GET | `/database/sales/region` | Region-wise sales analysis |
 | GET | `/database/sales/product` | Product-wise sales analysis |
 
-See the live Swagger documentation for the authoritative endpoint paths and available parameters.
+See the live Swagger documentation for available parameters and response details.
 
 ## Authentication
 
@@ -294,14 +341,6 @@ The date range cannot exceed 365 days.
 
 ### Health Check
 
-Request:
-
-```http
-GET https://sales-analytics-api-h5uk.onrender.com/health
-```
-
-Response:
-
 ```json
 {
   "status": "healthy",
@@ -311,14 +350,21 @@ Response:
 
 ### Sales Summary
 
-Example production analytics response:
-
 ```json
 {
   "total_orders": 15,
   "total_units_sold": 41,
   "total_revenue": "462500.00",
   "average_order_value": "30833.33"
+}
+```
+
+### Top Performing Product
+
+```json
+{
+  "product": "Laptop",
+  "total_revenue": "240000.00"
 }
 ```
 
@@ -340,9 +386,10 @@ The API uses standard HTTP status codes.
 
 ## Rate Limiting
 
-The API implements request rate limiting using SlowAPI.
+The application implements request rate limiting using SlowAPI.
 
-The application-level limit is **100 requests per minute per client IP address**.
+- Existing API application-level limit: 100 requests per minute per client IP.
+- Public dashboard endpoints: 30 requests per minute per client IP, per endpoint.
 
 ## Running Tests
 
@@ -352,7 +399,9 @@ Execute the automated test suite:
 python -m pytest -v
 ```
 
-**Current test result: 36 passing tests.**
+**Current test result: 39 passing tests.**
+
+The tests cover API endpoints, authentication, database dependency overrides, validation, and public dashboard access.
 
 ## Deployment
 
@@ -379,9 +428,9 @@ The deployment uses environment variables for secure configuration and SSL verif
 
 Computer Engineering Student | Aspiring AI Engineer
 
-- GitHub: [sugamjoshi87-web](https://github.com/sugamjoshi87-web)
-- LinkedIn: [Sugam Joshi](https://linkedin.com/in/sugam-joshi)
+- GitHub: https://github.com/sugamjoshi87-web
+- LinkedIn: https://linkedin.com/in/sugam-joshi
 
 ---
 
-*Built as a practical project to develop skills in backend development, database integration, API design, cloud deployment, and software testing.*
+*Built
