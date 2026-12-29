@@ -38,10 +38,13 @@ def test_home():
     response = client.get("/")
 
     assert response.status_code == 200
-    assert response.json() == {
-        "message": "Welcome to Sales Analytics API!",
-        "status": "API is running successfully"
-    }
+    assert "text/html" in response.headers["content-type"]
+
+    assert "Sales Analytics API" in response.text
+    assert "What this API offers" in response.text
+    assert "Swagger Documentation" in response.text
+    assert "Health Check" in response.text
+    assert "GitHub Repository" in response.text
 
 
 # Test health endpoint

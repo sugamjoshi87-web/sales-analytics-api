@@ -9,7 +9,7 @@ from app.config import settings
 from app.database import get_connection
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from slowapi.middleware import SlowAPIMiddleware
 from fastapi import HTTPException
 
@@ -126,30 +126,193 @@ app.include_router(sales.router)
 app.include_router(analytics.router)
 
 
+
 # Home endpoint
 @app.get(
     "/",
+    response_class=HTMLResponse,
     summary="API Welcome",
-    description="Returns a welcome message and confirms that the Sales Analytics API is running.",
-    responses={
-        200: {
-            "description": "API welcome message returned successfully.",
-            "content": {
-                "application/json": {
-                    "example": {
-                        "message": "Welcome to Sales Analytics API!",
-                        "status": "API is running successfully"
-                    }
-                }
-            }
-        }
-    }
+    description="Professional landing page for the Sales Analytics API."
 )
 def home():
-    return {
-        "message": "Welcome to Sales Analytics API!",
-        "status": "API is running successfully"
-    }
+    return """
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Sales Analytics API</title>
+
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+
+            body {
+                font-family: Arial, sans-serif;
+                background: #0f172a;
+                color: #f8fafc;
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 30px;
+            }
+
+            .container {
+                max-width: 850px;
+                width: 100%;
+            }
+
+            .tag {
+                color: #38bdf8;
+                font-weight: bold;
+                letter-spacing: 2px;
+                text-transform: uppercase;
+                font-size: 13px;
+            }
+
+            h1 {
+                font-size: clamp(36px, 6vw, 58px);
+                margin: 20px 0;
+            }
+
+            .description {
+                color: #cbd5e1;
+                font-size: 18px;
+                line-height: 1.7;
+                max-width: 650px;
+            }
+
+            .status {
+                display: inline-block;
+                margin: 25px 0;
+                padding: 10px 16px;
+                border: 1px solid #166534;
+                border-radius: 30px;
+                color: #86efac;
+                background: #14532d33;
+                font-size: 14px;
+            }
+
+            h2 {
+                margin: 25px 0 15px;
+                font-size: 22px;
+            }
+
+            .features {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+                gap: 14px;
+            }
+
+            .feature {
+                background: #1e293b;
+                border: 1px solid #334155;
+                border-radius: 12px;
+                padding: 18px;
+                color: #e2e8f0;
+            }
+
+            .links {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 14px;
+                margin: 30px 0;
+            }
+
+            .links a {
+                text-decoration: none;
+                padding: 13px 20px;
+                border-radius: 8px;
+                font-weight: bold;
+                background: #0284c7;
+                color: white;
+            }
+
+            .links a.secondary {
+                background: #334155;
+            }
+
+            .links a:hover {
+                opacity: 0.85;
+            }
+
+            footer {
+                margin-top: 30px;
+                padding-top: 20px;
+                border-top: 1px solid #334155;
+                color: #94a3b8;
+                font-size: 13px;
+                line-height: 1.8;
+            }
+        </style>
+    </head>
+
+    <body>
+        <main class="container">
+
+            <div class="tag">Python · FastAPI · TiDB Cloud</div>
+
+            <h1>Sales Analytics API</h1>
+
+            <p class="description">
+                A RESTful backend API designed to retrieve, filter,
+                and analyze sales data. Explore business insights
+                through powerful sales and analytics endpoints.
+            </p>
+
+            <div class="status">
+                ● API Operational
+            </div>
+
+            <h2>What this API offers</h2>
+
+            <section class="features">
+                <div class="feature">
+                    <strong>Sales Management</strong>
+                    <p>Retrieve, paginate, and filter sales records.</p>
+                </div>
+
+                <div class="feature">
+                    <strong>Business Analytics</strong>
+                    <p>Analyze revenue, orders, and average order value.</p>
+                </div>
+
+                <div class="feature">
+                    <strong>Category & Region Insights</strong>
+                    <p>Explore sales performance across categories and regions.</p>
+                </div>
+
+                <div class="feature">
+                    <strong>Product Analysis</strong>
+                    <p>Explore product performance and top-selling products.</p>
+                </div>
+            </section>
+
+            <h2>Explore the API</h2>
+
+            <div class="links">
+                <a href="/docs">Swagger Documentation →</a>
+                <a href="/health" class="secondary">Health Check</a>
+                <a href="https://github.com/sugamjoshi87-web/sales-analytics-api"
+                   class="secondary" target="_blank" rel="noopener noreferrer">
+                    GitHub Repository
+                </a>
+            </div>
+
+            <footer>
+                Built by Sugam Joshi · Computer Engineering Student
+                <br>
+                Powered by FastAPI, Python, TiDB Cloud and Render.
+            </footer>
+
+        </main>
+    </body>
+    </html>
+    """
 
 # Health endpoint
 @app.get(
