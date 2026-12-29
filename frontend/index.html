@@ -1,0 +1,91 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sales Analytics Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <h2>Sales Analytics</h2>
+
+        <nav>
+            <a href="#" class="active">Dashboard</a>
+            <a href="/">API Home</a>
+            <a href="/docs">API Documentation</a>
+        </nav>
+    </aside>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>Sales Dashboard</h1>
+                <p>Monitor your business performance</p>
+            </div>
+
+            <span class="status">● Live Analytics</span>
+        </header>
+
+        <!-- Summary Cards -->
+        <section class="summary-cards">
+
+            <div class="card">
+                <h3>Total Revenue</h3>
+                <p id="total-revenue">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h3>Total Orders</h3>
+                <p id="total-orders">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h3>Units Sold</h3>
+                <p id="total-units">Loading...</p>
+            </div>
+
+            <div class="card">
+                <h3>Average Order Value</h3>
+                <p id="average-order">Loading...</p>
+            </div>
+
+        </section>
+
+        <!-- Analytics Sections -->
+        <section class="analytics-section">
+
+            <div class="panel">
+                <h2>Revenue by Category</h2>
+                <div id="category-data">
+                    Loading category data...
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Top Performing Product</h2>
+                <div id="top-product">
+                    Loading product data...
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Footer -->
+        <footer>
+            Sales Analytics Dashboard | Built with FastAPI and Python
+        </footer>
+
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>

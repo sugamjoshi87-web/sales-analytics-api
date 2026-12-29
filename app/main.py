@@ -4,7 +4,7 @@ from slowapi import _rate_limit_exceeded_handler
 import time
 from app.logger import logger
 from fastapi import FastAPI
-from app.routes import sales, analytics
+from app.routes import sales, analytics, dashboard
 from app.config import settings
 from app.database import get_connection
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,7 +12,8 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from slowapi.middleware import SlowAPIMiddleware
 from fastapi import HTTPException
-
+from pathlib import Path
+from fastapi.staticfiles import StaticFiles
 
 # Create FastAPI application
 app = FastAPI(
@@ -124,8 +125,16 @@ async def log_requests(
 # Register routers
 app.include_router(sales.router)
 app.include_router(analytics.router)
+app.include_router(dashboard.router)
 
+# Serve frontend dashboard
+frontend_path = Path(__file__).resolve().parent.parent / "frontend"
 
+app.mount(
+    "/dashboard",
+    StaticFiles(directory=frontend_path, html=True),
+    name="dashboard"
+)
 
 # Home endpoint
 @app.get(

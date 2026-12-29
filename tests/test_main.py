@@ -812,3 +812,51 @@ def test_multiple_cors_origins():
         "http://localhost:3000",
         "https://example.com"
     ]
+
+
+# Test public dashboard summary without API key
+def test_dashboard_summary_public():
+
+    response = unauthenticated_client.get(
+        "/api/dashboard/summary"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["total_orders"] == 1
+    assert data["total_units_sold"] == 2
+    assert float(data["total_revenue"]) == 100000
+    assert float(data["average_order_value"]) == 100000
+
+
+# Test public dashboard category analysis without API key
+def test_dashboard_category_analysis_public():
+
+    response = unauthenticated_client.get(
+        "/api/dashboard/category-analysis"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["category"] == "Electronics"
+    assert float(data[0]["total_revenue"]) == 100000
+
+
+# Test public dashboard top product without API key
+def test_dashboard_top_product_public():
+
+    response = unauthenticated_client.get(
+        "/api/dashboard/top-product"
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["product"] == "Laptop"
+    assert float(data["total_revenue"]) == 100000
