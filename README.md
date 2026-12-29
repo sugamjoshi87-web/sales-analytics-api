@@ -1,12 +1,22 @@
 # Sales Analytics API
 
-A RESTful API built with **FastAPI** and **MySQL** to retrieve, filter, and analyze sales data.
+A RESTful API built with **FastAPI**, **Python**, and **TiDB Cloud (MySQL)** to retrieve, filter, and analyze sales data.
 
-This project provides endpoints for sales records, pagination, filtering, date-range queries, and business analytics. It also includes API key authentication, rate limiting, application logging, database health monitoring, and automated testing.
+This project demonstrates backend development, database integration, API authentication, rate limiting, logging, automated testing, and cloud deployment.
+
+## Live Deployment
+
+- **Live API:** https://sales-analytics-api-h5uk.onrender.com
+- **Swagger Documentation:** https://sales-analytics-api-h5uk.onrender.com/docs
+- **Health Check:** https://sales-analytics-api-h5uk.onrender.com/health
+
+The API is deployed on Render and connected to a TiDB Cloud database.
+
+*Note: The free Render instance may sleep after inactivity, so the first request can take some time to respond.*
 
 ## Features
 
-- Retrieve all sales records.
+- Retrieve sales records.
 - Paginate sales data.
 - Filter records by region and product category.
 - Retrieve sales within a specified date range.
@@ -21,22 +31,27 @@ This project provides endpoints for sales records, pagination, filtering, date-r
 - Global exception handling.
 - Database connectivity health checks.
 - Automated testing with Pytest.
+- Cloud deployment with Render.
+- TiDB Cloud database integration.
 
 ## Technology Stack
 
-- **Language:** Python
-- **Framework:** FastAPI
-- **Database:** MySQL
-- **Database Connector:** MySQL Connector/Python
-- **Data Validation:** Pydantic
-- **Configuration:** Pydantic Settings
-- **Authentication:** API Key
-- **Rate Limiting:** SlowAPI
-- **ASGI Server:** Uvicorn
-- **Testing:** Pytest
+| Technology | Purpose |
+|---|---|
+| Python | Programming language |
+| FastAPI | REST API framework |
+| TiDB Cloud | Cloud database (MySQL-compatible) |
+| MySQL Connector/Python | Database connectivity |
+| Pydantic | Data validation |
+| Pydantic Settings | Configuration management |
+| SlowAPI | Rate limiting |
+| Uvicorn | ASGI server |
+| Pytest | Automated testing |
+| Render | Cloud deployment |
 
 ## Project Structure
 
+```text
 sales-analytics-api/
 │
 ├── app/
@@ -59,11 +74,11 @@ sales-analytics-api/
 ├── tests/
 │   └── test_main.py
 │
-├── logs/
 ├── .env.example
 ├── .gitignore
 ├── requirements.txt
 └── README.md
+```
 
 ## Getting Started
 
@@ -97,31 +112,37 @@ python -m pip install -r requirements.txt
 
 Create a `.env` file in the project root using `.env.example` as a template.
 
-Configure the following variables:
+Configure your own database credentials and API key.
+
+Important configuration variables include:
 
 ```env
 APP_ENV=development
 DEBUG=False
 
-DB_HOST=localhost
-DB_USER=your_mysql_username
-DB_PASSWORD=your_mysql_password
+DB_HOST=your_tidb_host
+DB_PORT=4000
+DB_USER=your_tidb_username
+DB_PASSWORD=your_tidb_password
 DB_NAME=learning_db
 
-API_KEY=your_generated_api_key
+DB_SSL_VERIFY=True
+DB_SSL_CA=
+
+API_KEY=your_secure_api_key_of_at_least_32_characters
 
 ALLOWED_ORIGINS=http://localhost:3000
 ```
 
-Replace the placeholder values with your own configuration.
+Use your own TiDB Cloud connection details. The database connection uses SSL verification.
 
-**Important:** Never commit your actual `.env` file or expose database credentials and API keys.
+**Security:** Never commit your actual `.env` file or expose database credentials and API keys.
 
 ### 5. Prepare the Database
 
-Create a MySQL database named `learning_db` and configure the `sales_analysis` table with the columns required by the application.
+Create a TiDB Cloud database and configure the `sales_analysis` table with the columns required by the application.
 
-Make sure your MySQL server is running before starting the API.
+Make sure your database is accessible and that the connection settings are correct.
 
 ### 6. Run the Application
 
@@ -129,7 +150,7 @@ Make sure your MySQL server is running before starting the API.
 python -m uvicorn app.main:app --reload
 ```
 
-The API will be available at:
+The local API will be available at:
 
 `http://127.0.0.1:8000`
 
@@ -137,14 +158,17 @@ The API will be available at:
 
 FastAPI automatically generates interactive API documentation.
 
-- **Swagger UI:** http://127.0.0.1:8000/docs
-- **ReDoc:** http://127.0.0.1:8000/redoc
+**Local documentation:**
+- Swagger UI: `http://127.0.0.1:8000/docs`
+- ReDoc: `http://127.0.0.1:8000/redoc`
+
+**Production documentation:**
+
+https://sales-analytics-api-h5uk.onrender.com/docs
+
+Use Swagger UI to explore endpoints, provide your API key, and test requests.
 
 ## API Endpoints
-
-Base path: `/database/sales`
-
-All sales and analytics endpoints require API key authentication.
 
 ### Public Endpoints
 
@@ -172,6 +196,8 @@ All sales and analytics endpoints require API key authentication.
 | GET | `/database/sales/region` | Region-wise sales analysis |
 | GET | `/database/sales/product` | Product-wise sales analysis |
 
+See the live Swagger documentation for the authoritative endpoint paths and available parameters.
+
 ## Authentication
 
 Protected endpoints require an API key in the request header.
@@ -184,18 +210,16 @@ Example using curl:
 
 ```bash
 curl -H "X-API-Key: your_generated_api_key" \
-http://127.0.0.1:8000/database/sales/
+https://sales-analytics-api-h5uk.onrender.com/database/sales/
 ```
 
 Requests with a missing or invalid API key return `401 Unauthorized`.
 
+Never share your actual API key.
+
 ## Query Parameters
 
 ### Pagination
-
-Endpoint:
-
-`GET /database/sales/paginated`
 
 | Parameter | Default | Description |
 |---|---|---|
@@ -210,10 +234,6 @@ Example:
 
 ### Filtering
 
-Endpoint:
-
-`GET /database/sales/filter`
-
 Available parameters:
 
 - `region`
@@ -226,10 +246,6 @@ Example:
 ```
 
 ### Date Range
-
-Endpoint:
-
-`GET /database/sales/date-range`
 
 Required parameters:
 
@@ -256,6 +272,40 @@ The date range cannot exceed 365 days.
 /database/sales/product?product=Laptop
 ```
 
+## Example Production Results
+
+### Health Check
+
+Request:
+
+```http
+GET https://sales-analytics-api-h5uk.onrender.com/health
+```
+
+Response:
+
+```json
+{
+  "status": "healthy",
+  "database": "connected"
+}
+```
+
+### Sales Summary
+
+Example production analytics response:
+
+```json
+{
+  "total_orders": 15,
+  "total_units_sold": 41,
+  "total_revenue": "462500.00",
+  "average_order_value": "30833.33"
+}
+```
+
+These results were verified against the deployed API and connected database.
+
 ## Error Handling
 
 The API uses standard HTTP status codes.
@@ -269,21 +319,6 @@ The API uses standard HTTP status codes.
 | 429 | Rate limit exceeded |
 | 500 | Unexpected server error |
 | 503 | Database service unavailable |
-
-## Health Monitoring
-
-The `/health` endpoint checks API and MySQL database availability.
-
-Example response:
-
-```json
-{
-    "status": "healthy",
-    "database": "connected"
-}
-```
-
-If the database is unavailable, the endpoint returns `503 Service Unavailable`.
 
 ## Rate Limiting
 
@@ -299,15 +334,26 @@ Execute the automated test suite:
 python -m pytest -v
 ```
 
-The project currently has **36 passing automated tests**.
+**Current test result: 36 passing tests.**
+
+## Deployment
+
+The application is deployed using Render.
+
+- Hosting platform: Render
+- Database: TiDB Cloud
+- Application server: Uvicorn
+- Environment: Production
+
+The deployment uses environment variables for secure configuration and SSL verification for database connectivity.
 
 ## Future Improvements
 
-- Deploy the API to a cloud hosting platform.
 - Add database migration management.
 - Introduce CI/CD automation.
 - Improve monitoring and observability.
 - Expand test coverage.
+- Add more advanced analytics features.
 
 ## Author
 
@@ -320,4 +366,4 @@ Computer Engineering Student | Aspiring AI Engineer
 
 ---
 
-*Built as a practical project to develop skills in backend development, database integration, API design, and software testing.*
+*Built as a practical project to develop skills in backend development, database integration, API design, cloud deployment, and software testing.*
